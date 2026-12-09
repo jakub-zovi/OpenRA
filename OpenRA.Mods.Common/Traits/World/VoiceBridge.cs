@@ -101,7 +101,7 @@ namespace OpenRA.Mods.Common.Traits
 				}
 			}
 
-			if (!cameraCentered)
+			if (!cameraCentered && world.WorldTick >= 3)
 			{
 				var home = world.ActorsHavingTrait<BaseBuilding>().FirstOrDefault(a => a.Owner == player && a.IsInWorld);
 				if (home != null)

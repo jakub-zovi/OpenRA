@@ -2,6 +2,38 @@ Container@PLAYER_WIDGETS:
 	Logic: LoadIngameChatLogic
 	Children:
 		Container@CHAT_ROOT:
+		Container@VOICE_OVERLAY:
+			Logic: VoiceOverlayLogic
+			X: (WINDOW_WIDTH - 260 - WIDTH) / 2
+			Y: 24
+			Width: 1000
+			Height: 150
+			ClickThrough: true
+			Children:
+				ColorBlock@VOICE_BG:
+					Width: PARENT_WIDTH
+					Height: PARENT_HEIGHT
+					Color: 000000B4
+				Label@VOICE_STATUS:
+					X: 24
+					Y: 12
+					Width: PARENT_WIDTH - 48
+					Height: 30
+					Font: Bold
+				Label@VOICE_HEARD:
+					X: 24
+					Y: 46
+					Width: PARENT_WIDTH - 48
+					Height: 48
+					Font: VoiceHuge
+					Contrast: true
+				Label@VOICE_REPLY:
+					X: 24
+					Y: 102
+					Width: PARENT_WIDTH - 48
+					Height: 34
+					Font: BigBold
+					Contrast: true
 		LogicKeyListener@PLAYER_KEYHANDLER:
 			Logic: RemoveFromControlGroupHotkeyLogic
 				RemoveFromControlGroupKey: RemoveFromControlGroup

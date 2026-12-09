@@ -249,6 +249,10 @@ Fonts:
 		Font: common|FreeSansBold.ttf
 		Size: 18
 		Ascender: 14
+	VoiceHuge:
+		Font: common|FreeSansBold.ttf
+		Size: 36
+		Ascender: 27
 	BigBold:
 		Font: common|FreeSansBold.ttf
 		Size: 24
