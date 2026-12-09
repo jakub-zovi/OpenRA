@@ -84,7 +84,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			if (hint != null)
 			{
 				hint.IsVisible = () => VoiceOverlayState.Snapshot().Length == 0;
-				hint.GetText = () => "Hold SPACE and say an order, e.g. \"send the tanks to attack from the north\"";
+				hint.GetText = () => "Hold SPACE and say an order, e.g. \"build two tanks\" or \"attack the enemy base\"";
 				hint.GetColor = () => StatusGray;
 			}
 
