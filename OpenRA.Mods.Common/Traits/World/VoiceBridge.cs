@@ -28,10 +28,59 @@ namespace OpenRA.Mods.Common.Traits
 	/// <summary>Text shown by the in-game voice overlay. Written by the HTTP thread, read by the UI.</summary>
 	public static class VoiceOverlayState
 	{
+		public sealed class Entry
+		{
+			public string You = "";
+			public string Hq = "";
+			public string Done = "";
+		}
+
+		public const int MaxEntries = 3;
+		static readonly object Sync = new();
+		static readonly List<Entry> History = [];
+
 		public static volatile string Status = "";
-		public static volatile string Heard = "";
-		public static volatile string Reply = "";
 		public static long UpdatedAtMs;
+
+		/// <summary>Starts a new entry for a spoken order (oldest entries drop off).</summary>
+		public static void PushOrder(string you)
+		{
+			lock (Sync)
+			{
+				History.Add(new Entry { You = you });
+				while (History.Count > MaxEntries)
+					History.RemoveAt(0);
+			}
+		}
+
+		/// <summary>Fills in HQ's reply and the executed-actions summary of the newest entry.</summary>
+		public static void SetResult(string hq, string done)
+		{
+			lock (Sync)
+			{
+				if (History.Count == 0)
+					History.Add(new Entry());
+
+				var e = History[^1];
+				if (hq != null)
+					e.Hq = hq;
+				if (done != null)
+					e.Done = done;
+			}
+		}
+
+		public static void Clear()
+		{
+			lock (Sync)
+				History.Clear();
+		}
+
+		/// <summary>Copy of the history, oldest first.</summary>
+		public static Entry[] Snapshot()
+		{
+			lock (Sync)
+				return History.Select(e => new Entry { You = e.You, Hq = e.Hq, Done = e.Done }).ToArray();
+		}
 	}
 
 	[TraitLocation(SystemActors.World)]
@@ -556,12 +605,15 @@ namespace OpenRA.Mods.Common.Traits
 				else if (method == "POST" && path == "/overlay")
 				{
 					var json = JsonNode.Parse(await ReadBody(ctx)).AsObject();
+					string Str(string key) => json[key]?.GetValue<string>();
 					if (json.ContainsKey("status"))
-						VoiceOverlayState.Status = json["status"]?.GetValue<string>() ?? "";
-					if (json.ContainsKey("heard"))
-						VoiceOverlayState.Heard = json["heard"]?.GetValue<string>() ?? "";
-					if (json.ContainsKey("reply"))
-						VoiceOverlayState.Reply = json["reply"]?.GetValue<string>() ?? "";
+						VoiceOverlayState.Status = Str("status") ?? "";
+					if (json["clear"]?.GetValue<bool>() == true)
+						VoiceOverlayState.Clear();
+					if (!string.IsNullOrEmpty(Str("order")))
+						VoiceOverlayState.PushOrder(Str("order"));
+					if (json.ContainsKey("hq") || json.ContainsKey("done"))
+						VoiceOverlayState.SetResult(Str("hq"), Str("done"));
 					VoiceOverlayState.UpdatedAtMs = Environment.TickCount64;
 					body = "{\"ok\":true}";
 				}

@@ -10,63 +10,107 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
 using OpenRA.Widgets;
 
 namespace OpenRA.Mods.Common.Widgets.Logic
 {
-	/// <summary>Large on-screen panel showing what the voice companion heard and how HQ replied.</summary>
+	/// <summary>
+	/// Always-on voice command panel: mic status plus the last few orders,
+	/// each with what the player said, HQ's reply and what was executed.
+	/// </summary>
 	public class VoiceOverlayLogic : ChromeLogic
 	{
-		static readonly Color Listening = Color.FromArgb(255, 224, 68, 43);
-		static readonly Color Thinking = Color.FromArgb(255, 240, 200, 60);
-		static readonly Color Reply = Color.FromArgb(255, 123, 216, 143);
+		static readonly Color StatusRed = Color.FromArgb(255, 224, 68, 43);
+		static readonly Color StatusYellow = Color.FromArgb(255, 240, 200, 60);
+		static readonly Color StatusGray = Color.FromArgb(255, 150, 150, 150);
+		static readonly Color You = Color.FromArgb(255, 255, 255, 255);
+		static readonly Color Hq = Color.FromArgb(255, 123, 216, 143);
+		static readonly Color Done = Color.FromArgb(255, 170, 178, 170);
 
 		[ObjectCreator.UseCtor]
 		public VoiceOverlayLogic(Widget widget)
 		{
-			// Always visible: the panel is the main UI of a voice-controlled game.
-
 			var status = widget.Get<LabelWidget>("VOICE_STATUS");
 			status.GetText = () =>
 			{
-				var s = VoiceOverlayState.Status;
 				var blink = Environment.TickCount64 / 600 % 2 == 0;
-				return s switch
+				return VoiceOverlayState.Status switch
 				{
-					"LISTENING" => blink ? ">> LISTENING <<" : "   LISTENING",
-					"HEARING" => ">> HEARING <<",
-					"THINKING" => "HQ IS THINKING...",
+					"LISTENING" => "MIC LIVE  |  LISTENING" + (blink ? "  ..." : ""),
+					"HEARING" => "MIC LIVE  |  HEARING YOU",
+					"THINKING" => "HQ  |  THINKING...",
 					"" or null => "VOICE OFF",
-					_ => s,
+					var s => s,
 				};
 			};
-			status.GetColor = () => VoiceOverlayState.Status == "THINKING" ? Thinking : Listening;
-
-			var heard = widget.Get<LabelWidget>("VOICE_HEARD");
-			var heardFit = Fit(heard);
-			heard.GetText = () =>
+			status.GetColor = () => VoiceOverlayState.Status switch
 			{
-				var h = VoiceOverlayState.Heard;
-				return string.IsNullOrEmpty(h) ? "Say an order..." : heardFit.Update($"“{h}”");
+				"THINKING" => StatusYellow,
+				"" or null => StatusGray,
+				_ => StatusRed,
 			};
 
-			var reply = widget.Get<LabelWidget>("VOICE_REPLY");
-			var replyFit = Fit(reply);
-			reply.GetText = () =>
+			var hint = widget.GetOrNull<LabelWidget>("VOICE_HINT");
+			if (hint != null)
 			{
-				var r = VoiceOverlayState.Reply;
-				return string.IsNullOrEmpty(r) ? "" : replyFit.Update("HQ: " + r);
-			};
-			reply.GetColor = () => Reply;
+				hint.IsVisible = () => VoiceOverlayState.Snapshot().Length == 0;
+				hint.GetText = () => "Say an order, e.g. \"send the tanks to attack from the north\"";
+				hint.GetColor = () => StatusGray;
+			}
+
+			// Rows are laid out oldest (index 0) to newest (last); history fills from the bottom.
+			var history = new CachedTransform<long, VoiceOverlayState.Entry[]>(_ => VoiceOverlayState.Snapshot());
+			VoiceOverlayState.Entry EntryFor(int row)
+			{
+				var entries = history.Update(VoiceOverlayState.UpdatedAtMs);
+				var index = entries.Length - VoiceOverlayState.MaxEntries + row;
+				return index >= 0 && index < entries.Length ? entries[index] : null;
+			}
+
+			for (var row = 0; row < VoiceOverlayState.MaxEntries; row++)
+			{
+				var r = row;
+
+				// Older rows fade so the newest order stands out.
+				var fade = (VoiceOverlayState.MaxEntries - 1 - r) * 70;
+
+				Bind(widget.Get<LabelWidget>($"VOICE_YOU_{r}"), () => EntryFor(r) is { } e && e.You != "" ? "YOU:  " + e.You : "", Dim(You, fade));
+				Bind(widget.Get<LabelWidget>($"VOICE_HQ_{r}"), () => EntryFor(r) is { } e && e.Hq != "" ? "HQ:  " + e.Hq : "", Dim(Hq, fade));
+				Bind(widget.Get<LabelWidget>($"VOICE_DONE_{r}"), () => EntryFor(r) is { } e && e.Done != "" ? ">  " + e.Done : "", Dim(Done, fade));
+			}
 		}
 
-		/// <summary>Shortens text with an ellipsis so it fits the label width (cached per input string).</summary>
-		static CachedTransform<string, string> Fit(LabelWidget label)
+		static Color Dim(Color c, int amount)
 		{
-			return new CachedTransform<string, string>(t =>
-				WidgetUtils.TruncateText(t, label.Bounds.Width, Game.Renderer.Fonts[label.Font]));
+			return Color.FromArgb(Math.Max(90, 255 - amount), c.R, c.G, c.B);
+		}
+
+		/// <summary>Binds text that is shortened with "..." so it never runs past the label's width.</summary>
+		static void Bind(LabelWidget label, Func<string> text, Color color)
+		{
+			var font = Game.Renderer.Fonts[label.Font];
+			var cache = new Dictionary<(string, int), string>();
+			label.GetText = () =>
+			{
+				var t = text();
+				var width = label.Bounds.Width;
+				if (t == "" || width <= 0)
+					return t;
+
+				if (!cache.TryGetValue((t, width), out var fitted))
+				{
+					if (cache.Count > 64)
+						cache.Clear();
+
+					fitted = cache[(t, width)] = WidgetUtils.TruncateText(t, width, font);
+				}
+
+				return fitted;
+			};
+			label.GetColor = () => color;
 		}
 	}
 }
