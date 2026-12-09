@@ -7,13 +7,13 @@ Container@PLAYER_WIDGETS:
 			X: (WINDOW_WIDTH - 260 - WIDTH) / 2
 			Y: 10
 			Width: 998
-			Height: 222
+			Height: 272
 			ClickThrough: true
 			Children:
 				Background@VOICE_PORTRAIT:
 					Background: dialog4
 					Width: 170
-					Height: 222
+					Height: 272
 					ClickThrough: true
 					Children:
 						Label@COMMANDER_TITLE:
@@ -24,14 +24,14 @@ Container@PLAYER_WIDGETS:
 							Align: Center
 						Image@COMMANDER_IMAGE:
 							X: 13
-							Y: 34
+							Y: 62
 							Width: 144
 							Height: 144
 							ImageCollection: commander
 							ImageName: portrait
 							IgnoreMouseOver: true
 						Label@COMMANDER_NAME:
-							Y: 186
+							Y: 228
 							Width: PARENT_WIDTH
 							Height: 24
 							Font: MediumBold
@@ -42,7 +42,7 @@ Container@PLAYER_WIDGETS:
 					X: 178
 					Y: 0
 					Width: 820
-					Height: 222
+					Height: 272
 					ClickThrough: true
 					Children:
 						LogicKeyListener@VOICE_PTT:
@@ -60,73 +60,80 @@ Container@PLAYER_WIDGETS:
 							Color: FFFFFF30
 						Label@VOICE_HINT:
 							X: 16
-							Y: 154
+							Y: 140
 							Width: PARENT_WIDTH - 32
 							Height: 22
 							Font: MediumBold
 							Contrast: true
-						Label@VOICE_YOU_0:
+						Label@VOICE_LINE_0:
 							X: 16
-							Y: 34
+							Y: 36
 							Width: PARENT_WIDTH - 32
 							Height: 22
-							Font: MediumBold
-							Contrast: true
-						Label@VOICE_HQ_0:
-							X: 16
-							Y: 56
-							Width: PARENT_WIDTH - 32
-							Height: 18
 							Font: Bold
 							Contrast: true
-						Label@VOICE_DONE_0:
+						Label@VOICE_LINE_1:
 							X: 16
-							Y: 74
-							Width: PARENT_WIDTH - 32
-							Height: 16
-							Font: Regular
-							Contrast: true
-						Label@VOICE_YOU_1:
-							X: 16
-							Y: 94
+							Y: 58
 							Width: PARENT_WIDTH - 32
 							Height: 22
-							Font: MediumBold
-							Contrast: true
-						Label@VOICE_HQ_1:
-							X: 16
-							Y: 116
-							Width: PARENT_WIDTH - 32
-							Height: 18
 							Font: Bold
 							Contrast: true
-						Label@VOICE_DONE_1:
+						Label@VOICE_LINE_2:
 							X: 16
-							Y: 134
-							Width: PARENT_WIDTH - 32
-							Height: 16
-							Font: Regular
-							Contrast: true
-						Label@VOICE_YOU_2:
-							X: 16
-							Y: 154
+							Y: 80
 							Width: PARENT_WIDTH - 32
 							Height: 22
-							Font: MediumBold
-							Contrast: true
-						Label@VOICE_HQ_2:
-							X: 16
-							Y: 176
-							Width: PARENT_WIDTH - 32
-							Height: 18
 							Font: Bold
 							Contrast: true
-						Label@VOICE_DONE_2:
+						Label@VOICE_LINE_3:
 							X: 16
-							Y: 194
+							Y: 102
 							Width: PARENT_WIDTH - 32
-							Height: 16
-							Font: Regular
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_4:
+							X: 16
+							Y: 124
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_5:
+							X: 16
+							Y: 146
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_6:
+							X: 16
+							Y: 168
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_7:
+							X: 16
+							Y: 190
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_8:
+							X: 16
+							Y: 212
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
+							Contrast: true
+						Label@VOICE_LINE_9:
+							X: 16
+							Y: 234
+							Width: PARENT_WIDTH - 32
+							Height: 22
+							Font: Bold
 							Contrast: true
 		LogicKeyListener@PLAYER_KEYHANDLER:
 			Logic: RemoveFromControlGroupHotkeyLogic

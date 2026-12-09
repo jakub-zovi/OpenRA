@@ -11,6 +11,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Primitives;
 using OpenRA.Widgets;
@@ -18,17 +19,22 @@ using OpenRA.Widgets;
 namespace OpenRA.Mods.Common.Widgets.Logic
 {
 	/// <summary>
-	/// Always-on voice command panel: mic status plus the last few orders,
-	/// each with what the player said, HQ's reply and what was executed.
+	/// Always-on voice command panel: commander portrait, mic status and a chat-style log
+	/// of recent orders (what the player said, HQ's reply, what was executed). Long text wraps;
+	/// the oldest lines scroll off the top.
 	/// </summary>
 	public class VoiceOverlayLogic : ChromeLogic
 	{
+		const int MaxLines = 10;
+
 		static readonly Color StatusRed = Color.FromArgb(255, 224, 68, 43);
 		static readonly Color StatusYellow = Color.FromArgb(255, 240, 200, 60);
 		static readonly Color StatusGray = Color.FromArgb(255, 150, 150, 150);
 		static readonly Color You = Color.FromArgb(255, 255, 255, 255);
 		static readonly Color Hq = Color.FromArgb(255, 123, 216, 143);
 		static readonly Color Done = Color.FromArgb(255, 170, 178, 170);
+
+		readonly record struct Line(string Text, string Font, Color Color);
 
 		[ObjectCreator.UseCtor]
 		public VoiceOverlayLogic(Widget widget)
@@ -82,56 +88,81 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				hint.GetColor = () => StatusGray;
 			}
 
-			// Rows are laid out oldest (index 0) to newest (last); history fills from the bottom.
-			var history = new CachedTransform<long, VoiceOverlayState.Entry[]>(_ => VoiceOverlayState.Snapshot());
-			VoiceOverlayState.Entry EntryFor(int row)
+			var labels = Enumerable.Range(0, MaxLines).Select(i => widget.Get<LabelWidget>($"VOICE_LINE_{i}")).ToArray();
+
+			// Rebuild the wrapped lines only when the log changes.
+			var lines = new CachedTransform<long, Line[]>(_ => BuildLines(VoiceOverlayState.Snapshot(), labels[0].Bounds.Width));
+
+			for (var i = 0; i < MaxLines; i++)
 			{
-				var entries = history.Update(VoiceOverlayState.UpdatedAtMs);
-				var index = entries.Length - VoiceOverlayState.MaxEntries + row;
-				return index >= 0 && index < entries.Length ? entries[index] : null;
+				var label = labels[i];
+				var slot = i;
+
+				// Bottom-aligned like a chat: the newest line sits in the last slot.
+				Line? LineFor()
+				{
+					var all = lines.Update(VoiceOverlayState.UpdatedAtMs);
+					var index = all.Length - MaxLines + slot;
+					return index >= 0 ? all[index] : null;
+				}
+
+				label.GetText = () =>
+				{
+					var l = LineFor();
+					if (l == null)
+						return "";
+
+					label.Font = l.Value.Font;
+					return l.Value.Text;
+				};
+				label.GetColor = () => LineFor()?.Color ?? You;
+			}
+		}
+
+		static Line[] BuildLines(VoiceOverlayState.Entry[] entries, int width)
+		{
+			// Walk from the newest order back and keep only whole orders that fit,
+			// so the top of the panel never starts mid-sentence.
+			var blocks = new List<List<Line>>();
+			var total = 0;
+			for (var e = entries.Length - 1; e >= 0; e--)
+			{
+				// Older orders fade so the newest stands out.
+				var fade = (entries.Length - 1 - e) * 60;
+				var entry = entries[e];
+				var block = new List<Line>();
+				Add(block, entry.You == "" ? "" : "YOU:  " + entry.You, "MediumBold", Dim(You, fade), width);
+				Add(block, entry.Hq == "" ? "" : "HQ:  " + entry.Hq, "Bold", Dim(Hq, fade), width);
+				Add(block, entry.Done == "" ? "" : ">  " + entry.Done, "Regular", Dim(Done, fade), width);
+
+				if (total + block.Count > MaxLines && blocks.Count > 0)
+					break;
+
+				blocks.Insert(0, block);
+				total += block.Count;
 			}
 
-			for (var row = 0; row < VoiceOverlayState.MaxEntries; row++)
+			return blocks.SelectMany(b => b).ToArray();
+		}
+
+		static void Add(List<Line> lines, string text, string font, Color color, int width)
+		{
+			if (string.IsNullOrEmpty(text))
+				return;
+
+			var wrapped = width > 0 ? WidgetUtils.WrapText(text, width, Game.Renderer.Fonts[font]) : text;
+			var first = true;
+			foreach (var part in wrapped.Split('\n'))
 			{
-				var r = row;
-
-				// Older rows fade so the newest order stands out.
-				var fade = (VoiceOverlayState.MaxEntries - 1 - r) * 70;
-
-				Bind(widget.Get<LabelWidget>($"VOICE_YOU_{r}"), () => EntryFor(r) is { } e && e.You != "" ? "YOU:  " + e.You : "", Dim(You, fade));
-				Bind(widget.Get<LabelWidget>($"VOICE_HQ_{r}"), () => EntryFor(r) is { } e && e.Hq != "" ? "HQ:  " + e.Hq : "", Dim(Hq, fade));
-				Bind(widget.Get<LabelWidget>($"VOICE_DONE_{r}"), () => EntryFor(r) is { } e && e.Done != "" ? ">  " + e.Done : "", Dim(Done, fade));
+				// Indent continuation lines so each message reads as one block.
+				lines.Add(new Line(first ? part : "      " + part.TrimStart(), font, color));
+				first = false;
 			}
 		}
 
 		static Color Dim(Color c, int amount)
 		{
 			return Color.FromArgb(Math.Max(90, 255 - amount), c.R, c.G, c.B);
-		}
-
-		/// <summary>Binds text that is shortened with "..." so it never runs past the label's width.</summary>
-		static void Bind(LabelWidget label, Func<string> text, Color color)
-		{
-			var font = Game.Renderer.Fonts[label.Font];
-			var cache = new Dictionary<(string, int), string>();
-			label.GetText = () =>
-			{
-				var t = text();
-				var width = label.Bounds.Width;
-				if (t == "" || width <= 0)
-					return t;
-
-				if (!cache.TryGetValue((t, width), out var fitted))
-				{
-					if (cache.Count > 64)
-						cache.Clear();
-
-					fitted = cache[(t, width)] = WidgetUtils.TruncateText(t, width, font);
-				}
-
-				return fitted;
-			};
-			label.GetColor = () => color;
 		}
 	}
 }

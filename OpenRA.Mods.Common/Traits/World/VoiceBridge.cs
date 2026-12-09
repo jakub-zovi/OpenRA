@@ -35,7 +35,7 @@ namespace OpenRA.Mods.Common.Traits
 			public string Done = "";
 		}
 
-		public const int MaxEntries = 3;
+		public const int MaxEntries = 5;
 		static readonly object Sync = new();
 		static readonly List<Entry> History = [];
 
