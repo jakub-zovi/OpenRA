@@ -62,6 +62,7 @@ namespace OpenRA.Mods.Common.Traits
 		WorldRenderer worldRenderer;
 		volatile string snapshot = "{\"ready\":false}";
 		int ticks;
+		bool cameraCentered;
 
 		public VoiceBridge(VoiceBridgeInfo info)
 		{
@@ -98,6 +99,15 @@ namespace OpenRA.Mods.Common.Traits
 				{
 					p.Result.TrySetResult(JsonSerializer.Serialize(new { ok = false, error = e.Message }));
 				}
+			}
+
+			if (!cameraCentered)
+			{
+				var home = world.ActorsHavingTrait<BaseBuilding>().FirstOrDefault(a => a.Owner == player && a.IsInWorld);
+				if (home != null)
+					worldRenderer?.Viewport.Center(home.CenterPosition);
+
+				cameraCentered = true;
 			}
 
 			AutoPlaceBuildings(player);
