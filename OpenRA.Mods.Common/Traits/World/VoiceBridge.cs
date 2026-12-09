@@ -42,6 +42,9 @@ namespace OpenRA.Mods.Common.Traits
 		public static volatile string Status = "";
 		public static long UpdatedAtMs;
 
+		/// <summary>Name shown under the commander portrait.</summary>
+		public static volatile string Commander = "GROK";
+
 		/// <summary>True while the player holds the push-to-talk key in the game window.</summary>
 		public static volatile bool PushToTalk;
 
@@ -613,6 +616,8 @@ namespace OpenRA.Mods.Common.Traits
 					string Str(string key) => json[key]?.GetValue<string>();
 					if (json.ContainsKey("status"))
 						VoiceOverlayState.Status = Str("status") ?? "";
+					if (!string.IsNullOrEmpty(Str("commander")))
+						VoiceOverlayState.Commander = Str("commander");
 					if (json["clear"]?.GetValue<bool>() == true)
 						VoiceOverlayState.Clear();
 					if (!string.IsNullOrEmpty(Str("order")))

@@ -44,6 +44,14 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				return true;
 			});
 
+			var title = widget.GetOrNull<LabelWidget>("COMMANDER_TITLE");
+			if (title != null)
+				title.GetText = () => "COMMANDER";
+
+			var name = widget.GetOrNull<LabelWidget>("COMMANDER_NAME");
+			if (name != null)
+				name.GetText = () => VoiceOverlayState.Commander;
+
 			var status = widget.Get<LabelWidget>("VOICE_STATUS");
 			status.GetText = () =>
 			{
