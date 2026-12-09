@@ -3,7 +3,7 @@ CycleBase: H
 	Types: World
 	Contexts: player, spectator
 
-ToLastEvent: SPACE
+ToLastEvent: SPACE Shift
 	Description: hotkey-description-tolastevent
 	Types: World
 	Contexts: player, spectator

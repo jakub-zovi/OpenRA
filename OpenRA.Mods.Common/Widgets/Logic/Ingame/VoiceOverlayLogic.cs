@@ -33,21 +33,34 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 		[ObjectCreator.UseCtor]
 		public VoiceOverlayLogic(Widget widget)
 		{
+			// Push-to-talk: hold SPACE in the game window. The voice helper polls GET /ptt.
+			var ptt = widget.GetOrNull<LogicKeyListenerWidget>("VOICE_PTT");
+			ptt?.AddHandler(e =>
+			{
+				if (e.Key != Keycode.SPACE || e.Modifiers != Modifiers.None)
+					return false;
+
+				VoiceOverlayState.PushToTalk = e.Event == KeyInputEvent.Down;
+				return true;
+			});
+
 			var status = widget.Get<LabelWidget>("VOICE_STATUS");
 			status.GetText = () =>
 			{
 				var blink = Environment.TickCount64 / 600 % 2 == 0;
 				return VoiceOverlayState.Status switch
 				{
-					"LISTENING" => "MIC LIVE  |  LISTENING" + (blink ? "  ..." : ""),
+					_ when VoiceOverlayState.PushToTalk => "MIC LIVE  |  RECORDING" + (blink ? "  ..." : ""),
+					"LISTENING" => "HOLD SPACE TO TALK",
 					"HEARING" => "MIC LIVE  |  HEARING YOU",
 					"THINKING" => "HQ  |  THINKING...",
 					"" or null => "VOICE OFF",
 					var s => s,
 				};
 			};
-			status.GetColor = () => VoiceOverlayState.Status switch
+			status.GetColor = () => VoiceOverlayState.PushToTalk ? StatusRed : VoiceOverlayState.Status switch
 			{
+				"LISTENING" => StatusGray,
 				"THINKING" => StatusYellow,
 				"" or null => StatusGray,
 				_ => StatusRed,
@@ -57,7 +70,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			if (hint != null)
 			{
 				hint.IsVisible = () => VoiceOverlayState.Snapshot().Length == 0;
-				hint.GetText = () => "Say an order, e.g. \"send the tanks to attack from the north\"";
+				hint.GetText = () => "Hold SPACE and say an order, e.g. \"send the tanks to attack from the north\"";
 				hint.GetColor = () => StatusGray;
 			}
 

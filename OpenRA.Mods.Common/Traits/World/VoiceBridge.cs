@@ -42,6 +42,9 @@ namespace OpenRA.Mods.Common.Traits
 		public static volatile string Status = "";
 		public static long UpdatedAtMs;
 
+		/// <summary>True while the player holds the push-to-talk key in the game window.</summary>
+		public static volatile bool PushToTalk;
+
 		/// <summary>Starts a new entry for a spoken order (oldest entries drop off).</summary>
 		public static void PushOrder(string you)
 		{
@@ -584,6 +587,8 @@ namespace OpenRA.Mods.Common.Traits
 
 				if (method == "GET" && path == "/health")
 					body = JsonSerializer.Serialize(new { ok = true, inGame = bridge != null });
+				else if (method == "GET" && path == "/ptt")
+					body = VoiceOverlayState.PushToTalk ? "{\"held\":true}" : "{\"held\":false}";
 				else if (method == "GET" && path == "/state")
 					body = bridge?.Snapshot ?? "{\"ready\":false}";
 				else if (method == "POST" && path == "/command")

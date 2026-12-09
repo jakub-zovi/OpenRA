@@ -7,10 +7,11 @@ Container@PLAYER_WIDGETS:
 			Background: dialog4
 			X: (WINDOW_WIDTH - 260 - WIDTH) / 2
 			Y: 10
-			Width: 720
+			Width: 820
 			Height: 222
 			ClickThrough: true
 			Children:
+				LogicKeyListener@VOICE_PTT:
 				Label@VOICE_STATUS:
 					X: 16
 					Y: 8
