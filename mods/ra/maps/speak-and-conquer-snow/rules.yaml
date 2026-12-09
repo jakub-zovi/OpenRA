@@ -1,0 +1,14 @@
+World:
+	-SpawnStartingUnits:
+	-MapStartingLocations:
+	CrateSpawner:
+		CheckboxEnabled: False
+
+Player:
+	PlayerResources:
+		DefaultCash: 5000
+	Shroud:
+		FogCheckboxEnabled: False
+		FogCheckboxLocked: True
+		ExploredMapCheckboxEnabled: True
+		ExploredMapCheckboxLocked: True

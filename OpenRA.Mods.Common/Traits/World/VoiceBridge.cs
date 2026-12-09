@@ -190,6 +190,7 @@ namespace OpenRA.Mods.Common.Traits
 						["y"] = a.Location.Y,
 						["hp"] = health.HP * 100 / Math.Max(1, health.MaxHP),
 						["building"] = isBuilding,
+						["defense"] = isBuilding && a.Info.HasTraitInfo<ArmamentInfo>(),
 					});
 				}
 			}
@@ -258,6 +259,24 @@ namespace OpenRA.Mods.Common.Traits
 			return new CPos(action["x"].GetValue<int>(), action["y"].GetValue<int>());
 		}
 
+		/// <summary>Optional "via": [[x,y], ...] waypoints to pass through before the final order.</summary>
+		static List<CPos> ReadWaypoints(JsonObject action)
+		{
+			var result = new List<CPos>();
+			if (action["via"] is not JsonArray via)
+				return result;
+
+			foreach (var p in via)
+			{
+				if (p is JsonArray xy && xy.Count == 2)
+					result.Add(new CPos(xy[0].GetValue<int>(), xy[1].GetValue<int>()));
+				else if (p is JsonObject o)
+					result.Add(new CPos(o["x"].GetValue<int>(), o["y"].GetValue<int>()));
+			}
+
+			return result;
+		}
+
 		string Execute(Player player, JsonArray actions)
 		{
 			var results = new JsonArray();
@@ -277,9 +296,19 @@ namespace OpenRA.Mods.Common.Traits
 						{
 							var cell = ReadCell(action);
 							var orderName = type == "move" ? "Move" : "AttackMove";
+							var via = ReadWaypoints(action);
+							var queued = action["queued"]?.GetValue<bool>() ?? false;
 							foreach (var a in ResolveUnits(player, action["units"]))
 							{
-								world.IssueOrder(new Order(orderName, a, Target.FromCell(world, cell), false));
+								// Waypoints first (plain moves), then the final order queued behind them.
+								var q = queued;
+								foreach (var w in via)
+								{
+									world.IssueOrder(new Order("Move", a, Target.FromCell(world, w), q));
+									q = true;
+								}
+
+								world.IssueOrder(new Order(orderName, a, Target.FromCell(world, cell), q));
 								count++;
 							}
 
@@ -295,9 +324,18 @@ namespace OpenRA.Mods.Common.Traits
 								break;
 							}
 
+							var attackVia = ReadWaypoints(action);
+							var attackQueued = action["queued"]?.GetValue<bool>() ?? false;
 							foreach (var a in ResolveUnits(player, action["units"]))
 							{
-								world.IssueOrder(new Order("Attack", a, Target.FromActor(target), false));
+								var q = attackQueued;
+								foreach (var w in attackVia)
+								{
+									world.IssueOrder(new Order("Move", a, Target.FromCell(world, w), q));
+									q = true;
+								}
+
+								world.IssueOrder(new Order("Attack", a, Target.FromActor(target), q));
 								count++;
 							}
 
