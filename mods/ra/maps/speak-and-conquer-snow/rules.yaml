@@ -12,3 +12,6 @@ Player:
 		FogCheckboxLocked: True
 		ExploredMapCheckboxEnabled: True
 		ExploredMapCheckboxLocked: True
+
+FACT:
+	ProvidesRadar:
