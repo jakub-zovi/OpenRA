@@ -33,6 +33,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 		static readonly Color You = Color.FromArgb(255, 255, 255, 255);
 		static readonly Color Hq = Color.FromArgb(255, 123, 216, 143);
 		static readonly Color Done = Color.FromArgb(255, 170, 178, 170);
+		static readonly Color Live = Color.FromArgb(255, 255, 220, 150);
 
 		readonly record struct Line(string Text, string Font, Color Color);
 
@@ -83,7 +84,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			var hint = widget.GetOrNull<LabelWidget>("VOICE_HINT");
 			if (hint != null)
 			{
-				hint.IsVisible = () => VoiceOverlayState.Snapshot().Length == 0;
+				hint.IsVisible = () => VoiceOverlayState.Snapshot().Length == 0 && string.IsNullOrEmpty(VoiceOverlayState.Live);
 				hint.GetText = () => "Hold SPACE and say an order, e.g. \"build two tanks\" or \"attack the enemy base\"";
 				hint.GetColor = () => StatusGray;
 			}
@@ -91,7 +92,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			var labels = Enumerable.Range(0, MaxLines).Select(i => widget.Get<LabelWidget>($"VOICE_LINE_{i}")).ToArray();
 
 			// Rebuild the wrapped lines only when the log changes.
-			var lines = new CachedTransform<long, Line[]>(_ => BuildLines(VoiceOverlayState.Snapshot(), labels[0].Bounds.Width));
+			var lines = new CachedTransform<long, Line[]>(_ => BuildLines(VoiceOverlayState.Snapshot(), VoiceOverlayState.Live, labels[0].Bounds.Width));
 
 			for (var i = 0; i < MaxLines; i++)
 			{
@@ -119,12 +120,17 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			}
 		}
 
-		static Line[] BuildLines(VoiceOverlayState.Entry[] entries, int width)
+		static Line[] BuildLines(VoiceOverlayState.Entry[] entries, string live, int width)
 		{
+			// The live line (what the player is saying right now) always gets the bottom of the panel.
+			var liveBlock = new List<Line>();
+			if (!string.IsNullOrEmpty(live))
+				Add(liveBlock, "YOU:  " + live + " _", "MediumBold", Live, width);
+
 			// Walk from the newest order back and keep only whole orders that fit,
 			// so the top of the panel never starts mid-sentence.
 			var blocks = new List<List<Line>>();
-			var total = 0;
+			var total = liveBlock.Count;
 			for (var e = entries.Length - 1; e >= 0; e--)
 			{
 				// Older orders fade so the newest stands out.
@@ -142,7 +148,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				total += block.Count;
 			}
 
-			return blocks.SelectMany(b => b).ToArray();
+			return blocks.SelectMany(b => b).Concat(liveBlock).ToArray();
 		}
 
 		static void Add(List<Line> lines, string text, string font, Color color, int width)

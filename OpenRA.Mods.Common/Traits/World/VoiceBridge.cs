@@ -42,6 +42,9 @@ namespace OpenRA.Mods.Common.Traits
 		public static volatile string Status = "";
 		public static long UpdatedAtMs;
 
+		/// <summary>Partial transcript while the player is still talking (empty when not recording).</summary>
+		public static volatile string Live = "";
+
 		/// <summary>Name shown under the commander portrait.</summary>
 		public static volatile string Commander = "GROK";
 
@@ -616,6 +619,8 @@ namespace OpenRA.Mods.Common.Traits
 					string Str(string key) => json[key]?.GetValue<string>();
 					if (json.ContainsKey("status"))
 						VoiceOverlayState.Status = Str("status") ?? "";
+					if (json.ContainsKey("live"))
+						VoiceOverlayState.Live = Str("live") ?? "";
 					if (!string.IsNullOrEmpty(Str("commander")))
 						VoiceOverlayState.Commander = Str("commander");
 					if (json["clear"]?.GetValue<bool>() == true)
