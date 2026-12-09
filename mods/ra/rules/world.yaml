@@ -159,6 +159,7 @@
 
 World:
 	Inherits: ^BaseWorld
+	VoiceBridge:
 	ChatCommands:
 	DevCommands:
 	DebugVisualizationCommands:
