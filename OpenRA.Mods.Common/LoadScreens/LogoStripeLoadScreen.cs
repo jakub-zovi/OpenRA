@@ -63,6 +63,18 @@ namespace OpenRA.Mods.Common.LoadScreens
 			if (logo != null)
 				r.RgbaSpriteRenderer.DrawSprite(logo, logoPos.AsVector3());
 
+			// Optional big title under the stripe (LoadScreen: Title / TitleFont in mod.yaml).
+			if (r.Fonts != null && Info.TryGetValue("Title", out var title))
+			{
+				var fontName = Info.TryGetValue("TitleFont", out var f) && r.Fonts.ContainsKey(f) ? f : "BigBold";
+				if (r.Fonts.TryGetValue(fontName, out var titleFont))
+				{
+					var size = titleFont.Measure(title);
+					var pos = new Vector2((r.Resolution.Width - size.X) / 2, r.Resolution.Height / 2 + 128 + 24);
+					titleFont.DrawTextWithContrast(title, pos, Color.White, Color.Black, 2);
+				}
+			}
+
 			if (r.Fonts != null && messages.Length > 0)
 			{
 				var text = messages.Random(Game.CosmeticRandom);
